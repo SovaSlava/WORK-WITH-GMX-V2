@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
-import {console} from "forge-std/Test.sol";
+
 import {IERC20} from "./interfaces/IERC20.sol";
 import {IExchangeRouter} from "./interfaces/IExchangeRouter.sol";
 import {IDataStore} from "./interfaces/IDataStore.sol";
@@ -27,23 +27,18 @@ contract Long {
         oracle = Oracle(_oracle);
     }
 
-    // Task 1 - Receive execution fee refund from GMX
     receive() external payable {}
-    // Task 2 - Create an order to long ETH with WETH collateral
-    function createLongOrder(uint256 leverage, uint256 wethAmount)
-        external
-        payable
-        returns (bytes32 key)
-    {
+
+    function createLongOrder(uint256 leverage, uint256 wethAmount) external payable returns (bytes32 key) {
         uint256 executionFee = 0.1 * 1e18;
         weth.transferFrom(msg.sender, address(this), wethAmount);
 
-        // Task 2.1 - Send execution fee to the order vault
+        // Send execution fee to the order vault
         exchangeRouter.sendWnt{value: executionFee}(ORDER_VAULT, executionFee);
-        // Task 2.2 - Send WETH to the order vault
+        // Send WETH to the order vault
         weth.approve(ROUTER, wethAmount);
         exchangeRouter.sendTokens(address(weth), ORDER_VAULT, wethAmount);
-        // Task 2.3 - Create an order
+        // Create an order
         uint256 ethPrice = oracle.getPrice(CHAINLINK_ETH_USD);
         uint256 sizeDeltaUsd = leverage * wethAmount * ethPrice * 1e4;
 
@@ -69,8 +64,7 @@ contract Long {
         key = exchangeRouter.createOrder(orderParams);
     }
 
-    // Task 3 - Get position key
-       function getPositionKey() public view returns (bytes32 key) {
+       function getPositionKey() public view returns (bytes32 key) { 
         return Position.getPositionKey({
             account: address(this),
             market: GM_TOKEN_ETH_WETH_USDC,
@@ -79,20 +73,12 @@ contract Long {
         });
     }
 
-    // Task 4 - Get position
-    function getPosition(bytes32 key)
-        public
-        view
-        returns (Position.Props memory)
+    function getPosition(bytes32 key) public view returns (Position.Props memory)
     {
         return reader.getPosition(address(dataStore), key);
     }
 
-    // Task 5 - Get position profit and loss
-    function getPositionPnlUsd(bytes32 key, uint256 ethPrice)
-        external
-        view
-        returns (int256)
+    function getPositionPnlUsd(bytes32 key, uint256 ethPrice) external view returns (int256)
     {
         Position.Props memory position = getPosition(key);
 
@@ -128,19 +114,17 @@ contract Long {
         return pnl;
     }
 
-    // Task 6 - Create an order to close the long position created by this contract
     function createCloseOrder() external payable returns (bytes32 key) {
         uint256 executionFee = 0.1 * 1e18;
 
-        // Task 6.1 - Get position
-         Position.Props memory position = getPosition(getPositionKey());
+        Position.Props memory position = getPosition(getPositionKey());
         
-        // Task 6.2 - Send execution fee to the order vault
         exchangeRouter.sendWnt{value: executionFee}(ORDER_VAULT, executionFee);
-        // Task 6.3 - Create an order
-          uint256 ethPrice = oracle.getPrice(CHAINLINK_ETH_USD);
+        
+        uint256 ethPrice = oracle.getPrice(CHAINLINK_ETH_USD);
         uint256 acceptablePrice = ethPrice * 1e4 * 99 / 100;
-         IBaseOrderUtils.CreateOrderParams memory orderParams;
+         
+        IBaseOrderUtils.CreateOrderParams memory orderParams;
         orderParams.addresses.receiver = address(this);
         orderParams.addresses.initialCollateralToken = WETH;
         orderParams.isLong = true;
